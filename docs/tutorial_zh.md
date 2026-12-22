@@ -139,6 +139,14 @@ opencode --version
 # 1.19.6
 ```
 
+
+### 3.1 VirtualBox 半虛擬化網路（必選）
+
+- VirtualBox 介面：設定 → 網路 → 介面卡1 → 進階 → 介面卡類型選 **`半虛擬化網路 (virtio-net)`**（非 Intel PRO/1000）
+- CLI：`VBoxManage modifyvm LFS01 --nictype1 virtio --nic1 nat --cableconnected1 on`
+- 原因同 QEMU，ISO 僅 `CONFIG_VIRTIO_NET=y` 內建，`e1000` 抓不到 `eth0`
+- 關 EFI、PIIX3/ICH9、4G、PAE/NX+VT-x 開啟；首次卡 `ohci-pci irq 22` 重開一次
+
 無需手動；若失敗，檢查 QEMU 是否帶 `-nic user,model=virtio-net-pci`。
 
 ---

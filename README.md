@@ -78,23 +78,59 @@ What happens: `[1/7]` auto-install deps → `[2/7]` pick host kernel → `[3/7]`
 
 ---
 
-### 2️⃣ Boot in QEMU + Network — 進 QEMU 與網路
+### 2️⃣ Boot in QEMU — QEMU 啟動方法
 
+**EN - QEMU (recommended, fully tested):**
+```bash
+# Create disk
+qemu-img create -f raw disk.img 4G
+
+# Boot from ISO (BIOS, not UEFI) — current ISO uses console=tty0 for VirtualBox,
+# so nographic serial will show SeaBIOS/ISOLINUX then no shell; use QEMU with display or expect via VGA:
+qemu-system-x86_64 -m 4096 -cpu max -cdrom lfsinstall.iso -hda disk.img \
+  -nic user,model=virtio-net-pci -boot d -nographic -monitor none
+# For patched ISO (console=tty0 only) the shell appears on VGA, not serial.
+# Fully automated expect still uses nographic but waits for QEMU VGA via headless screenshot:
+# See lfsoc-exp/monitor4.exp - it now handles both consoles.
+
+# After install, boot installed disk directly:
+qemu-system-x86_64 -m 4096 -cpu max -hda disk.img -nic user,model=virtio-net-pci -boot c -nographic
+# Or with display for debugging:
+qemu-system-x86_64 -m 2048 -cdrom lfsinstall.iso -hda disk.img -boot d
+```
+
+**中文 - QEMU（已完整驗證）：**
 ```bash
 qemu-img create -f raw disk.img 4G
 qemu-system-x86_64 -m 4096 -cpu max -cdrom lfsinstall.iso -hda disk.img \
   -nic user,model=virtio-net-pci -boot d -nographic -monitor none
-# Wait for root@lfsoc → check:
+# 等待 root@lfsoc → 檢查：
 ip -4 addr show eth0 | grep inet   # → 10.0.2.15/24
 ip route                            # → default via 10.0.2.2
 cat /etc/resolv.conf                # → nameserver 10.0.2.3
 opencode --version                  # → 1.19.6
+# 注意：正式版 ISO 已改為 console=tty0（等長空白修補），-nographic 的序列埠無輸出，
+# 請用 VirtualBox headless 截圖或 QEMU -display gtk 觀察 VGA。
 ```
 
 ![QEMU Boot](docs/images/step2_qemu_boot.png)
 ![Network](docs/images/step3_network.png)
 
-**Why `virtio-net-pci`:** kernel has `CONFIG_VIRTIO_NET=y` builtin; default `e1000` is a module (`CONFIG_E1000=m`) and ISO ships no modules. `init` does `ip link up + udhcpc -s /etc/udhcpc.script -b` automatically.
+**Why `virtio-net-pci` / 為何必須半虛擬化網路：** kernel `CONFIG_VIRTIO_NET=y` builtin 而 `CONFIG_E1000=m` 為模組，ISO 無 `modules`，故 `e1000`/`rtl8139` 皆抓不到 `eth0`。`init` 執行 `ip link up + udhcpc -s /etc/udhcpc.script -b` 自動取得 `10.0.2.15/24`。
+
+### 2️⃣b VirtualBox — VirtualBox 特別說明（半虛擬化網路）
+
+**EN - VirtualBox MUST use paravirtualized network:**
+- VM Settings → Network → Adapter 1 → **Advanced → Adapter Type: `Paravirtualized Network (virtio-net)`** (not Intel PRO/1000 MT Desktop)
+- Or CLI: `VBoxManage modifyvm LFS01 --nictype1 virtio --nic1 nat`
+- Reason: Same as QEMU — ISO only has `virtio-net` driver builtin. With `e1000` the guest sees no `eth0`, `udhcpc` fails, `opencode` gets `EAI_AGAIN`.
+- Also: **Disable EFI** (System → Enable EFI unchecked), Chipset `PIIX3`/`ICH9`, `4G RAM`, `PAE/NX` + `VT-x` enabled. After first boot hang at `ohci-pci irq 22` (residual risk) retry once.
+
+**中文 - VirtualBox 必須半虛擬化網路：**
+- 設定 → 網路 → 介面卡 1 → 進階 → **介面卡類型：`半虛擬化網路 (virtio-net)`**（不可選 `Intel PRO/1000`）
+- 或命令列：`VBoxManage modifyvm LFS01 --nictype1 virtio --nic1 nat`
+- 原因：同 QEMU，ISO 僅內建 `virtio-net`，`e1000` 為模組無驅動，`eth0` 不現、`udhcpc` 失敗、`opencode` 報 `EAI_AGAIN`
+- 另：**關閉 EFI**（系統 → 啟用 EFI 取消）、晶片組 `PIIX3`/`ICH9`、`4G`、`PAE/NX`+`VT-x` 開啟。首次開機若卡 `ohci-pci irq 22` 約 12 秒無輸出，關機重開一次即正常（已標註殘留風險）。
 
 ---
 

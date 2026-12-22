@@ -124,6 +124,14 @@ cat /etc/resolv.conf                # nameserver 10.0.2.3
 opencode --version                  # 1.19.6
 ```
 
+
+### 3.1 VirtualBox paravirtualized network (required)
+
+- VirtualBox GUI: Settings → Network → Adapter1 → Advanced → **Adapter Type: Paravirtualized Network (virtio-net)**
+- CLI: `VBoxManage modifyvm LFS01 --nictype1 virtio --nic1 nat --cableconnected1 on`
+- Same reason as QEMU — only `virtio-net` builtin, `e1000` is a module
+- Disable EFI, PIIX3/ICH9, 4G, PAE/NX+VT-x on; if first boot hangs at `ohci-pci irq 22`, poweroff and retry
+
 No manual steps; if it fails, ensure `-nic user,model=virtio-net-pci` is present.
 
 ---
