@@ -370,7 +370,16 @@ done
 echo "======================="
 cd /root
 echo "Dropping to shell (opencode to run, poweroff to shutdown)"
-exec /bin/sh
+# Ensure console is usable even when ttyS0 missing (VirtualBox without serial): try to reopen
+if [ ! -c /dev/console ] || ! exec 0</dev/console 2>/dev/null; then
+  exec 0</dev/tty0 2>/dev/null || exec 0</dev/tty1 2>/dev/null || true
+fi
+# Keep PID1 alive even if sh exits: respawn loop
+while true; do
+  setsid cttyhack sh 2>/dev/null || /bin/sh
+  echo "[init] shell exited, respawning in 1s (type poweroff to halt)"
+  sleep 1
+done
 EOS_INIT
 chmod +x $ROOTFS/init
 ln -sf /init $ROOTFS/sbin/init 2>/dev/null || true
@@ -409,7 +418,7 @@ LABEL lfsoc
   MENU LABEL LFSOC Installable ^Linux with opencode
   KERNEL /boot/vmlinuz
   INITRD /boot/initramfs.cpio.gz
-  APPEND root=/dev/ram0 console=tty0 console=ttyS0,115200n8
+  APPEND root=/dev/ram0 console=tty0
 EOS_CFG
 xorriso -as mkisofs -o "$OUTPUT" -isohybrid-mbr "$ISOHDPFX_BIN" -c isolinux/boot.cat -b isolinux/isolinux.bin -no-emul-boot -boot-load-size 4 -boot-info-table $ISODIR 2>&1 | tail -n 2
 ls -lh "$OUTPUT" | awk '{print "ISO:", $9, $5}'

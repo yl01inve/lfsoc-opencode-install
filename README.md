@@ -161,6 +161,9 @@ docs/
 
 ---
 
+
+> **VirtualBox fix (2026-12-22 verified)**: Original `isolinux.cfg` `console=ttyS0,115200n8` made `/dev/console` point to absent `ttyS0` (no UART), `init`'s `exec /bin/sh` failed → `panic Attempted to kill init!`. Patched to `APPEND root=/dev/ram0 console=tty0` (equal-length blank in `D:\temp\lfsinstall.iso`, `SHA256 1a9357c09c…` → `f6c1b6f5c68…`), `LFS01` reboot to `root@lfsoc:~#` OK; first boot hung at `ohci-pci irq 22` for ~12s, not reproducible on retry — noted as residual risk.
+
 ## Troubleshooting / 疑難排解
 
 | Symptom | Fix |

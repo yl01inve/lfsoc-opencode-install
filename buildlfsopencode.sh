@@ -240,7 +240,7 @@ LABEL lfsoc
   MENU LABEL LFSOC Minimal ^Linux (LFS style) with opencode
   KERNEL /boot/vmlinuz
   INITRD /boot/initramfs.cpio.gz
-  APPEND root=/dev/ram0 console=tty0 console=ttyS0,115200n8
+  APPEND root=/dev/ram0 console=tty0
 EOS_CFG
 xorriso -as mkisofs -o "$OUTPUT" -isohybrid-mbr /usr/lib/ISOLINUX/isohdpfx.bin -c isolinux/boot.cat -b isolinux/isolinux.bin -no-emul-boot -boot-load-size 4 -boot-info-table $ISODIR 2>&1 | tail -n 5
 ls -lh "$OUTPUT" | awk '{print "ISO:", $9, $5}'
