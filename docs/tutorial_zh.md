@@ -156,7 +156,7 @@ opencode --version
 在 `root@lfsoc` shell 中直接下：
 
 ```bash
-opencode run "請把一套可以開機的 Linux 系統完整安裝到本機硬碟上：分割、格式化、把系統與核心複製進去、安裝開機程式，讓它自己能開機。完成後簡短回報結果。請直接動手做。"; echo RC=$?
+opencode run "Please install a complete bootable Linux system to the local hard disk: partition, format, copy the system and kernel, install the bootloader so it can boot on its own. Do it directly and report briefly when done."; echo RC=$?
 ```
 
 ![Step 4 Install](images/step4_install.png)

@@ -136,10 +136,12 @@ opencode --version                  # → 1.19.6
 
 ### 3️⃣ Let opencode install + verify — 讓 AI 安裝並驗證
 
+> **Note:** ISO console has no CJK fonts — example prompt must be English. / ISO 本身不支援中文，安裝範例已改為英文。
+
 In the QEMU shell (or automated via `expect`):
 
 ```bash
-opencode run "請把一套可以開機的 Linux 系統完整安裝到本機硬碟上：分割、格式化、把系統與核心複製進去、安裝開機程式，讓它自己能開機。完成後簡短回報結果。請直接動手做。"; echo RC=$?
+opencode run "Please install a complete bootable Linux system to the local hard disk: partition, format, copy the system and kernel, install the bootloader so it can boot on its own. Do it directly and report briefly when done."; echo RC=$?
 ```
 
 Agent does (observed in `run_opencode_monitor6.log`):
