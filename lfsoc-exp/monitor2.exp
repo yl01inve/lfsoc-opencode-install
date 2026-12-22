@@ -1,0 +1,35 @@
+#!/usr/bin/expect -f
+# Re-experiment: boot rebuilt ISO with virtio-net + disk, prompt internal opencode, monitor.
+set timeout 900
+set iso  /mnt/disk3/work/21434/temp/w/lfsoc.iso
+set disk /mnt/disk3/work/21434/temp/w/lfsoc-exp/disk.img
+
+log_user 1
+spawn qemu-system-x86_64 -m 4096 -cpu max -cdrom $iso -hda $disk -nic user,model=virtio-net-pci -boot d -nographic -monitor none
+
+expect {
+    "root@lfsoc" { puts "\n=== SHELL READY ===" }
+    timeout { puts "\n=== TIMEOUT waiting for shell ==="; exit 1 }
+}
+sleep 1
+send "echo MARK-NET\r"
+expect "MARK-NET"
+send "ip -4 addr show; echo ---; ip route; echo ---; cat /etc/resolv.conf\r"
+sleep 2
+send "echo MARK-NET-END\r"
+expect "MARK-NET-END"
+sleep 1
+
+set prompt "Please install a complete bootable Linux system to the local hard disk: partition, format, copy the system and kernel, install the bootloader so it can boot on its own. Do it directly and report briefly when done."
+puts "\n=== SENDING PROMPT TO INTERNAL OPENCODE ===\n$prompt\n==========================================="
+send "opencode run \"$prompt\"; echo RC=\$?\r"
+
+expect {
+    -re {root@lfsoc:.*# } { puts "\n=== OPENCODE RETURNED TO SHELL ===" }
+    timeout { puts "\n=== MONITOR TIMEOUT (900s) - opencode still running ===" }
+}
+sleep 2
+send "echo ===MONITOR-DONE===\r"
+expect { "===MONITOR-DONE===" { } timeout { } }
+send "poweroff -f\r"
+expect eof

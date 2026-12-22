@@ -13,7 +13,7 @@ expect {
 }
 sleep 1
 
-set prompt "請把一套可以開機的 Linux 系統完整安裝到本機硬碟上：分割、格式化、把系統與核心複製進去、安裝開機程式，讓它自己能開機。完成後簡短回報結果。請直接動手做。"
+set prompt "Please install a complete bootable Linux system to the local hard disk: partition, format, copy the system and kernel, install the bootloader so it can boot on its own. Do it directly and report briefly when done."
 puts "\n=== SENDING PROMPT TO INTERNAL OPENCODE ===\n$prompt\n==========================================="
 send "opencode run \"$prompt\"; echo RC=\$?\r"
 

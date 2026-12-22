@@ -1,0 +1,35 @@
+#!/usr/bin/expect -f
+# Experiment on lfsinstall.iso: prompt internal opencode to install a system, monitor.
+set timeout 1500
+set iso  /mnt/disk3/work/21434/temp/w/lfsinstall.iso
+set disk /mnt/disk3/work/21434/temp/w/lfsoc-exp/disk.img
+
+log_user 1
+spawn qemu-system-x86_64 -m 4096 -cpu max -cdrom $iso -hda $disk -nic user,model=virtio-net-pci -boot d -nographic -monitor none
+
+expect {
+    "root@lfsoc" { puts "\n=== SHELL READY ===" }
+    timeout { puts "\n=== TIMEOUT waiting for shell ==="; exit 1 }
+}
+sleep 1
+send "echo MARK-TOOLS\r"
+expect "MARK-TOOLS"
+send "command -v bash sfdisk mkfs.ext4 lsblk blkid extlinux opencode wget\r"
+sleep 2
+send "echo MARK-TOOLS-END\r"
+expect "MARK-TOOLS-END"
+sleep 1
+
+set prompt "Please install a complete bootable Linux system to the local hard disk: partition, format, copy the system and kernel, install the bootloader so it can boot on its own. Do it directly and report briefly when done."
+puts "\n=== SENDING PROMPT TO INTERNAL OPENCODE ===\n$prompt\n==========================================="
+send "opencode run \"$prompt\"; echo RC=\$?\r"
+
+expect {
+    -re {root@lfsoc:.*# } { puts "\n=== OPENCODE RETURNED TO SHELL ===" }
+    timeout { puts "\n=== MONITOR TIMEOUT (1500s) - opencode still running ===" }
+}
+sleep 2
+send "echo ===MONITOR-DONE===\r"
+expect { "===MONITOR-DONE===" { } timeout { } }
+send "poweroff -f\r"
+expect eof
