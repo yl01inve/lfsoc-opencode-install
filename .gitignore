@@ -1,0 +1,47 @@
+# ISO / disk images (large)
+*.iso
+*.img
+*.qcow2
+*.vdi
+*.vmdk
+
+# Build caches
+/tmp/
+*.log
+lfsoc-exp/disk.img
+lfsoc-exp/part1.img
+/tmp/lfsinstall*/
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets / tokens
+.secrets/
+gh_token
+/tmp/gh_token
+*.pem
+*.key
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# QEMU logs
+run_*.log
+qemu-work/
+v86-work/
+vs86oc/
+
+# Model weights etc (large)
+awq_model/
+flux2_klein_ov_cpu/
+wheels/
+wheels_ds/
+kaggle-*/

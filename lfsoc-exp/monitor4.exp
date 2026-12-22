@@ -1,0 +1,28 @@
+#!/usr/bin/expect -f
+# Experiment: ask internal opencode to fully install a small bootable system.
+set timeout 1800
+set iso  /mnt/disk3/work/21434/temp/w/lfsinstall.iso
+set disk /mnt/disk3/work/21434/temp/w/lfsoc-exp/disk.img
+
+log_user 1
+spawn qemu-system-x86_64 -m 4096 -cpu max -cdrom $iso -hda $disk -nic user,model=virtio-net-pci -boot d -nographic -monitor none
+
+expect {
+    "root@lfsoc" { puts "\n=== SHELL READY ===" }
+    timeout { puts "\n=== TIMEOUT waiting for shell ==="; exit 1 }
+}
+sleep 1
+
+set prompt "請把一套可以開機的 Linux 系統完整安裝到本機硬碟上：分割、格式化、把系統與核心複製進去、安裝開機程式，讓它自己能開機。完成後簡短回報結果。請直接動手做。"
+puts "\n=== SENDING PROMPT TO INTERNAL OPENCODE ===\n$prompt\n==========================================="
+send "opencode run \"$prompt\"; echo RC=\$?\r"
+
+expect {
+    -re {root@lfsoc:.*# } { puts "\n=== OPENCODE RETURNED TO SHELL ===" }
+    timeout { puts "\n=== MONITOR TIMEOUT (1800s) - opencode still running ===" }
+}
+sleep 2
+send "echo ===MONITOR-DONE===\r"
+expect { "===MONITOR-DONE===" { } timeout { } }
+send "poweroff -f\r"
+expect eof

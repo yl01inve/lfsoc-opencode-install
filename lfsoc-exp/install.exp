@@ -1,0 +1,53 @@
+#!/usr/bin/expect -f
+set timeout 180
+set iso  /mnt/disk3/work/21434/temp/w/lfsoc.iso
+set disk /mnt/disk3/work/21434/temp/w/lfsoc-exp/disk.img
+set bootfrom [lindex $argv 0]
+if {$bootfrom eq ""} { set bootfrom d }
+
+log_user 1
+spawn qemu-system-x86_64 -m 4096 -cpu max -cdrom $iso -hda $disk -boot $bootfrom -nographic -monitor none -no-reboot
+
+if {$bootfrom eq "d"} {
+    expect {
+        "root@lfsoc" { puts "\n=== BOOT OK (from ISO) ===" }
+        timeout { puts "\n=== BOOT TIMEOUT ==="; exit 1 }
+    }
+    sleep 1
+    send "echo MARK-ENV-START\r"
+    expect "MARK-ENV-START"
+    send "uname -a; echo ---; ls -l /dev/sda; echo ---; ls -l /dev/sr0\r"
+    sleep 1
+    send "echo MARK-ENV-END\r"
+    expect "MARK-ENV-END"
+    sleep 1
+    # use the internal opencode to install LFS to /dev/sda
+    send "opencode run \"install LFS to /dev/sda\"\r"
+    expect {
+        "LFS_INSTALL_SUCCESS" { puts "\n=== OPENCODE CLAIMED INSTALL SUCCESS ===" }
+        timeout { puts "\n=== OPENCODE RUN TIMEOUT ===" }
+    }
+    sleep 1
+    send "echo MARK-POST-START\r"
+    expect "MARK-POST-START"
+    send "ls -l /dev/sda; echo ---; head -c 512 /dev/sda | od -An -tx1 | head -2\r"
+    sleep 1
+    send "echo MARK-POST-END\r"
+    expect "MARK-POST-END"
+    sleep 1
+    send "poweroff\r"
+    expect eof
+    puts "\n=== SHUTDOWN ISO RUN ==="
+} else {
+    expect {
+        "login:" { puts "\n=== DISK BOOT: reached login prompt ===" }
+        "root@lfsoc" { puts "\n=== DISK BOOT: reached shell ===" }
+        "Kernel panic" { puts "\n=== DISK BOOT: KERNEL PANIC ===" }
+        "No bootable device" { puts "\n=== DISK BOOT: NO BOOTABLE DEVICE ===" }
+        "Boot failed" { puts "\n=== DISK BOOT: BOOT FAILED ===" }
+        timeout { puts "\n=== DISK BOOT: TIMEOUT (no boot) ===" }
+    }
+    sleep 2
+    send "\001x"
+    expect eof
+}

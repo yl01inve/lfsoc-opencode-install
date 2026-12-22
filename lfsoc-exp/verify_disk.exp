@@ -1,0 +1,21 @@
+#!/usr/bin/expect -f
+set timeout 180
+log_user 1
+spawn qemu-system-x86_64 -m 4096 -cpu max -hda /mnt/disk3/work/21434/temp/w/lfsoc-exp/disk.img -nic user,model=virtio-net-pci -boot c -nographic -monitor none
+expect {
+    "root@lfsoc" { puts "\n=== DISK BOOT: REACHED SHELL ===" }
+    "LFSOC Minimal" { puts "\n=== DISK BOOT: BANNER ===" }
+    "Boot failed" { puts "\n=== DISK BOOT: BOOT FAILED ===" }
+    "No bootable" { puts "\n=== DISK BOOT: NO BOOTABLE DEVICE ===" }
+    "Kernel panic" { puts "\n=== DISK BOOT: KERNEL PANIC ===" }
+    timeout { puts "\n=== DISK BOOT: TIMEOUT ===" }
+}
+sleep 2
+send "echo MARK-DISK\r"
+expect { "MARK-DISK" { } timeout { } }
+send "uname -a; echo ---; cat /etc/os-release; echo ---; cat /proc/cmdline; echo ---; ls /boot\r"
+sleep 2
+send "echo MARK-DISK-END\r"
+expect { "MARK-DISK-END" { } timeout { } }
+send "poweroff -f\r"
+expect eof
